@@ -35,9 +35,9 @@ export const QuickSimulateScanner: React.FC = () => {
   ];
 
   return (
-    <div className="bg-white border border-slate-200 rounded-2xl p-2.5 sm:p-3 shadow-sm mb-3">
-      <div className="flex flex-col lg:flex-row items-center justify-between gap-2.5 sm:gap-3">
-        
+    <div className="bg-white border border-slate-200 rounded-2xl p-2.5 sm:p-3 shadow-sm mb-3 overflow-hidden">
+      <div className="flex flex-col lg:flex-row items-center justify-between gap-2.5 sm:gap-3 w-full">
+
         {/* Title & Hardware Status */}
         <div className="flex items-center justify-between sm:justify-start gap-2.5 w-full lg:w-auto shrink-0">
           <div className="flex items-center gap-2.5">
@@ -46,12 +46,12 @@ export const QuickSimulateScanner: React.FC = () => {
             </div>
             <div>
               <div className="flex items-center gap-1.5">
-                <span className="text-[11px] sm:text-xs font-extrabold text-slate-900 tracking-wide uppercase">Quick Scan Simulator</span>
-                <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-mono font-bold bg-emerald-50 px-2 py-0.5 rounded text-emerald-700 border border-emerald-200">
+                <span className="text-[11px] sm:text-xs font-extrabold text-slate-900 tracking-wide uppercase whitespace-nowrap">Quick Scan Simulator</span>
+                <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-mono font-bold bg-emerald-50 px-2 py-0.5 rounded text-emerald-700 border border-emerald-200 whitespace-nowrap">
                   <CheckCircle2 className="w-3 h-3 text-emerald-600" /> USB Ready
                 </span>
               </div>
-              <p className="text-[10px] sm:text-[11px] text-slate-500">Klik item untuk simulasikan scan barcode (&lt; 10ms)</p>
+              <p className="text-[10px] sm:text-[11px] text-slate-500 whitespace-nowrap">Klik item untuk simulasikan scan barcode (&lt; 10ms)</p>
             </div>
           </div>
 
@@ -64,8 +64,8 @@ export const QuickSimulateScanner: React.FC = () => {
           </button>
         </div>
 
-        {/* Instant Scan Preset Buttons */}
-        <div className="flex items-center gap-2 overflow-x-auto w-full lg:w-auto py-0.5 scrollbar-none shrink-0">
+        {/* Instant Scan Preset Buttons (Flex-1 min-w-0 for clean container bounds) */}
+        <div className="flex items-center gap-2 overflow-x-auto w-full lg:flex-1 lg:min-w-0 py-0.5 scrollbar-none">
           {sampleBarcodes.map((item) => (
             <button
               key={item.code}
@@ -88,7 +88,7 @@ export const QuickSimulateScanner: React.FC = () => {
         {/* Open Camera Scanner Button (Desktop) */}
         <button
           onClick={() => setScannerModalOpen(true)}
-          className="hidden lg:flex px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs items-center justify-center gap-2 shadow-md shadow-emerald-600/20 transition shrink-0 cursor-pointer"
+          className="hidden lg:flex px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs items-center justify-center gap-2 shadow-md shadow-emerald-600/20 transition shrink-0 cursor-pointer whitespace-nowrap"
         >
           <Camera className="w-4 h-4" />
           <span>Buka Kamera Scan</span>
