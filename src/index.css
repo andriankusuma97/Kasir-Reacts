@@ -23,6 +23,15 @@
   background: #94a3b8;
 }
 
+/* Hide scrollbar for clean mobile tabs */
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 /* Flash effect for sub-second scanner scan */
 .scan-flash-active {
   animation: scanFlash 0.35s ease-out;

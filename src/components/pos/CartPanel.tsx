@@ -64,7 +64,7 @@ export const CartPanel: React.FC = () => {
   return (
     <div 
       id="pos-cart-panel" 
-      className="flex flex-col h-full bg-white border border-slate-200 rounded-3xl p-4 shadow-sm transition-all"
+      className="flex flex-col h-full bg-white border border-slate-200 rounded-3xl p-3 sm:p-4 shadow-sm transition-all"
     >
       
       {/* Header & Customer Input */}
