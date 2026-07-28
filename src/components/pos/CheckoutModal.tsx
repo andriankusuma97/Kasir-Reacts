@@ -41,10 +41,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onPrintReceipt }) 
 
   useEffect(() => {
     if (isCheckoutOpen) {
-      setAmountPaid(grandTotal.toString());
+      setAmountPaid(getGrandTotal().toString());
       setCompletedTx(null);
     }
-  }, [isCheckoutOpen, grandTotal]);
+  }, [isCheckoutOpen]);
 
   if (!isCheckoutOpen) return null;
 
@@ -67,6 +67,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onPrintReceipt }) 
     setIsProcessing(true);
 
     try {
+      const currentSubtotal = getSubtotal();
+      const currentDiscountTotal = getDiscountTotal();
+      const currentGrandTotal = grandTotal;
+
       const itemsPayload = cart.map(item => {
         const itemPrice = item.product.sellPrice;
         const discountAmt = (itemPrice * item.discountPercent) / 100;
@@ -84,13 +88,13 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onPrintReceipt }) 
 
       const tx = await createTransaction({
         items: itemsPayload,
-        subtotal: getSubtotal(),
-        discountTotal: getDiscountTotal(),
+        subtotal: currentSubtotal,
+        discountTotal: currentDiscountTotal,
         taxTotal: 0,
-        grandTotal: grandTotal,
+        grandTotal: currentGrandTotal,
         paymentMethod: paymentMethod,
-        amountPaid: paymentMethod === 'CASH' ? numericPaid : grandTotal,
-        changeAmount: paymentMethod === 'CASH' ? changeAmount : 0,
+        amountPaid: paymentMethod === 'CASH' ? numericPaid : currentGrandTotal,
+        changeAmount: paymentMethod === 'CASH' ? Math.max(0, numericPaid - currentGrandTotal) : 0,
         cashierName: 'Kasir Shift 1',
         customerName: customerName.trim() || 'Pelanggan Umum'
       });
