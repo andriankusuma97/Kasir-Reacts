@@ -13,16 +13,26 @@ import { TransactionHistory } from './components/history/TransactionHistory';
 import { AnalyticsDashboard } from './components/analytics/AnalyticsDashboard';
 
 import { usePosStore } from './store/usePosStore';
+import { useProductStore } from './store/useProductStore';
+import { useTransactionStore } from './store/useTransactionStore';
 import { useBarcodeScanner } from './hooks/useBarcodeScanner';
 import { db } from './db/database';
-import type { Transaction } from './types/pos';
+import type { Transaction, CartItem } from './types/pos';
 
 export const App: React.FC = () => {
-  const { activeTab, cart, addToCart, recordBenchmark } = usePosStore();
+  const { activeTab, cart, addToCart, recordBenchmark, loadHoldCarts } = usePosStore();
+  const { loadProducts } = useProductStore();
+  const { loadTransactions } = useTransactionStore();
   const [activeReceiptTx, setActiveReceiptTx] = useState<Transaction | null>(null);
   const [mobilePosTab, setMobilePosTab] = useState<'grid' | 'cart'>('grid');
 
-  const totalCartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+  React.useEffect(() => {
+    loadProducts();
+    loadTransactions();
+    loadHoldCarts();
+  }, [loadProducts, loadTransactions, loadHoldCarts]);
+
+  const totalCartCount = cart.reduce((sum: number, item: CartItem) => sum + item.quantity, 0);
 
   // Hardware USB/Bluetooth Barcode Scanner listener (< 1 sec execution)
   useBarcodeScanner({

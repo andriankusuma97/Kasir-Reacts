@@ -127,7 +127,7 @@ export const ProductManagement: React.FC = () => {
           </div>
           <div>
             <h2 className="font-extrabold text-slate-900 text-lg">Katalog &amp; Inventaris Barang</h2>
-            <p className="text-xs text-slate-500">Total {products.length} produk tersimpan di IndexedDB lokal</p>
+            <p className="text-xs text-slate-500">Total {products.length} produk tersimpan &amp; terhubung dengan Express API Server</p>
           </div>
         </div>
 

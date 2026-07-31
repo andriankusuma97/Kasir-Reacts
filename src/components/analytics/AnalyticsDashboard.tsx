@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   BarChart3, 
   TrendingUp, 
@@ -6,39 +6,74 @@ import {
   ShoppingBag, 
   Sparkles, 
   Zap,
-  Award
+  Award,
+  RefreshCw
 } from 'lucide-react';
 import { useTransactionStore } from '../../store/useTransactionStore';
 import { usePosStore } from '../../store/usePosStore';
+import { api } from '../../services/api';
+
+interface ReportSummary {
+  todayRevenue: number;
+  todayTransactions: number;
+  todayProfit: number;
+  totalRevenueAllTime: number;
+  totalProducts: number;
+  lowStockCount: number;
+}
+
+interface TopProduct {
+  name: string;
+  barcode: string;
+  totalSold: number;
+  totalRevenue: number;
+}
 
 export const AnalyticsDashboard: React.FC = () => {
   const { transactions } = useTransactionStore();
   const { scanBenchmarks } = usePosStore();
-
-  const totalOmzet = transactions.reduce((sum, tx) => sum + tx.grandTotal, 0);
-  const totalCount = transactions.length;
-  const avgBasket = totalCount > 0 ? Math.round(totalOmzet / totalCount) : 0;
+  const [summary, setSummary] = useState<ReportSummary | null>(null);
+  const [topProducts, setTopProducts] = useState<TopProduct[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
 
   const formatRupiah = (val: number) => {
     return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(val);
   };
 
-  // Top selling products calculation
-  const productSalesMap: Record<string, { name: string; qty: number; revenue: number }> = {};
+  const loadApiReports = async () => {
+    setIsLoading(true);
+    try {
+      const [sumData, topData] = await Promise.all([
+        api.fetchReportSummary(),
+        api.fetchTopProducts(),
+      ]);
+      setSummary(sumData);
+      setTopProducts(
+        topData.map((item) => ({
+          name: item.name,
+          barcode: item.barcode,
+          totalSold: parseInt(String(item.total_sold || 0), 10),
+          totalRevenue: parseFloat(String(item.total_revenue || 0)),
+        }))
+      );
+    } catch (err) {
+      console.warn('Failed fetching analytics from Express API, using local calculations:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
-  transactions.forEach((tx) => {
-    tx.items.forEach((item) => {
-      if (!productSalesMap[item.barcode]) {
-        productSalesMap[item.barcode] = { name: item.name, qty: 0, revenue: 0 };
-      }
-      productSalesMap[item.barcode].qty += item.quantity;
-      productSalesMap[item.barcode].revenue += item.subtotal;
-    });
-  });
+  useEffect(() => {
+    loadApiReports();
+  }, [transactions]);
 
-  const topProducts = Object.values(productSalesMap)
-    .sort((a, b) => b.qty - a.qty)
-    .slice(0, 5);
+  // Local calculation fallbacks
+  const localTotalOmzet = transactions.reduce((sum, tx) => sum + tx.grandTotal, 0);
+  const localTotalCount = transactions.length;
+
+  const displayRevenue = summary ? summary.totalRevenueAllTime : localTotalOmzet;
+  const displayTxCount = summary ? summary.todayTransactions : localTotalCount;
+  const avgBasket = displayTxCount > 0 ? Math.round(displayRevenue / Math.max(1, displayTxCount)) : 0;
 
   const avgScanSpeed = scanBenchmarks.length > 0
     ? Math.round(scanBenchmarks.reduce((s, b) => s + b.timeMs, 0) / scanBenchmarks.length)
@@ -48,14 +83,25 @@ export const AnalyticsDashboard: React.FC = () => {
     <div className="p-4 md:p-6 max-w-[1920px] mx-auto space-y-6">
       
       {/* Header */}
-      <div className="flex items-center gap-3 bg-white border border-slate-200 p-5 rounded-3xl shadow-sm">
-        <div className="p-3 rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-200">
-          <BarChart3 className="w-6 h-6" />
+      <div className="flex items-center justify-between bg-white border border-slate-200 p-5 rounded-3xl shadow-sm">
+        <div className="flex items-center gap-3">
+          <div className="p-3 rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-200">
+            <BarChart3 className="w-6 h-6" />
+          </div>
+          <div>
+            <h2 className="font-extrabold text-slate-900 text-lg">Laporan Sales &amp; Performa Scan</h2>
+            <p className="text-xs text-slate-500">Terhubung ke Live API Server (Express JS / Neon DB)</p>
+          </div>
         </div>
-        <div>
-          <h2 className="font-extrabold text-slate-900 text-lg">Laporan Sales &amp; Performa Scan</h2>
-          <p className="text-xs text-slate-500">Ringkasan pendapatan toko &amp; benchmark kecepatan barcode scanner</p>
-        </div>
+
+        <button
+          onClick={loadApiReports}
+          disabled={isLoading}
+          className="flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-2xl text-xs font-bold transition-all border border-slate-200"
+        >
+          <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+          <span>Refresh Data</span>
+        </button>
       </div>
 
       {/* KPI Metric Cards */}
@@ -68,8 +114,13 @@ export const AnalyticsDashboard: React.FC = () => {
           <div>
             <div className="text-xs font-semibold text-slate-500">Total Omzet Penjualan</div>
             <div className="text-xl font-mono font-extrabold text-slate-900 mt-0.5">
-              {formatRupiah(totalOmzet)}
+              {formatRupiah(displayRevenue)}
             </div>
+            {summary && (
+              <div className="text-[10px] text-emerald-600 font-semibold mt-1">
+                Hari ini: {formatRupiah(summary.todayRevenue)}
+              </div>
+            )}
           </div>
         </div>
 
@@ -78,10 +129,15 @@ export const AnalyticsDashboard: React.FC = () => {
             <ShoppingBag className="w-6 h-6" />
           </div>
           <div>
-            <div className="text-xs font-semibold text-slate-500">Total Transaksi Selesai</div>
+            <div className="text-xs font-semibold text-slate-500">Transaksi Hari Ini</div>
             <div className="text-xl font-mono font-extrabold text-slate-900 mt-0.5">
-              {totalCount} Transaksi
+              {displayTxCount} Transaksi
             </div>
+            {summary && summary.todayProfit > 0 && (
+              <div className="text-[10px] text-teal-600 font-semibold mt-1">
+                Estimasi Untung: {formatRupiah(summary.todayProfit)}
+              </div>
+            )}
           </div>
         </div>
 
@@ -102,7 +158,7 @@ export const AnalyticsDashboard: React.FC = () => {
             <Zap className="w-6 h-6 animate-pulse" />
           </div>
           <div>
-            <div className="text-xs font-semibold text-slate-500">Rata-rata Kecepatan Scan</div>
+            <div className="text-xs font-semibold text-slate-500">Kecepatan Scan DB</div>
             <div className="text-xl font-mono font-extrabold text-emerald-700 mt-0.5">
               {avgScanSpeed} ms (&lt; 1 Detik)
             </div>
@@ -118,13 +174,13 @@ export const AnalyticsDashboard: React.FC = () => {
         <div className="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm space-y-4">
           <div className="flex items-center gap-2 pb-3 border-b border-slate-200">
             <Award className="w-5 h-5 text-amber-600" />
-            <h3 className="font-bold text-slate-900 text-sm">Produk Terlaris Hari Ini</h3>
+            <h3 className="font-bold text-slate-900 text-sm">Top Produk Terlaris (Server Live)</h3>
           </div>
 
           <div className="space-y-3">
             {topProducts.length === 0 ? (
               <div className="text-center py-8 text-slate-400 text-xs">
-                Belum ada data penjualan produk.
+                Belum ada data penjualan produk terlaris di server API.
               </div>
             ) : (
               topProducts.map((p, idx) => (
@@ -135,11 +191,11 @@ export const AnalyticsDashboard: React.FC = () => {
                     </span>
                     <div>
                       <div className="font-bold text-slate-900 text-xs">{p.name}</div>
-                      <div className="text-[11px] text-slate-500 font-mono">{p.qty} item terjual</div>
+                      <div className="text-[11px] text-slate-500 font-mono">{p.totalSold} item terjual</div>
                     </div>
                   </div>
                   <div className="font-mono font-extrabold text-emerald-700 text-xs">
-                    {formatRupiah(p.revenue)}
+                    {formatRupiah(p.totalRevenue)}
                   </div>
                 </div>
               ))
@@ -157,7 +213,7 @@ export const AnalyticsDashboard: React.FC = () => {
           <div className="space-y-2 max-h-72 overflow-y-auto font-mono">
             {scanBenchmarks.length === 0 ? (
               <div className="text-center py-8 text-slate-400 font-sans text-xs">
-                Lakukan scan barcode dari Quick Simulator atau Kamera untuk menguji response time IndexedDB.
+                Lakukan scan barcode dari Quick Simulator atau Kamera untuk menguji response time IndexedDB &amp; API.
               </div>
             ) : (
               scanBenchmarks.map((b, idx) => (

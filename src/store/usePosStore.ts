@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { CartItem, HoldCart, Product, ScanBenchmark } from '../types/pos';
 import { soundService } from '../services/soundService';
+import { api } from '../services/api';
 
 interface PosState {
   // Active Cart
@@ -33,9 +34,10 @@ interface PosState {
   setCartDiscountPercent: (percent: number) => void;
   
   // Hold Cart Actions
-  holdCurrentCart: () => void;
-  resumeHoldCart: (id: string) => void;
-  deleteHoldCart: (id: string) => void;
+  loadHoldCarts: () => Promise<void>;
+  holdCurrentCart: () => Promise<void>;
+  resumeHoldCart: (id: string) => Promise<void>;
+  deleteHoldCart: (id: string) => Promise<void>;
   
   // Sound & Settings
   toggleSound: () => void;
@@ -121,23 +123,41 @@ export const usePosStore = create<PosState>((set, get) => ({
   setCustomerName: (name: string) => set({ customerName: name }),
   setCartDiscountPercent: (percent: number) => set({ cartDiscountPercent: percent }),
 
-  // Hold current customer sale
-  holdCurrentCart: () => {
+  // Hold Carts API Integration
+  loadHoldCarts: async () => {
+    try {
+      const fetched = await api.fetchHoldCarts();
+      set({ holdCarts: fetched });
+    } catch (error) {
+      console.warn('Failed to load hold carts from API:', error);
+    }
+  },
+
+  holdCurrentCart: async () => {
     const { cart, customerName, cartNote, holdCarts } = get();
     if (cart.length === 0) return;
 
     soundService.playClickSound();
 
     const newHold: HoldCart = {
-      id: Date.now().toString(),
+      id: `HOLD-${Date.now()}`,
       customerName: customerName.trim() || `Pelanggan #${holdCarts.length + 1}`,
       items: [...cart],
       createdAt: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
       note: cartNote
     };
 
+    // Save to Express server API
+    try {
+      await api.saveHoldCart(newHold);
+      await get().loadHoldCarts();
+    } catch (error) {
+      console.error('Failed saving hold cart to API:', error);
+      // Fallback state update
+      set({ holdCarts: [newHold, ...holdCarts] });
+    }
+
     set({
-      holdCarts: [newHold, ...holdCarts],
       cart: [],
       customerName: '',
       cartNote: '',
@@ -145,26 +165,41 @@ export const usePosStore = create<PosState>((set, get) => ({
     });
   },
 
-  resumeHoldCart: (id: string) => {
+  resumeHoldCart: async (id: string) => {
     const { holdCarts } = get();
     const target = holdCarts.find(h => h.id === id);
     if (!target) return;
 
     soundService.playClickSound();
 
+    // Remove from API
+    try {
+      await api.deleteHoldCart(id);
+      await get().loadHoldCarts();
+    } catch (error) {
+      console.error('Failed deleting hold cart from API:', error);
+      set({ holdCarts: holdCarts.filter(h => h.id !== id) });
+    }
+
     set({
       cart: target.items,
       customerName: target.customerName,
       cartNote: target.note || '',
-      holdCarts: holdCarts.filter(h => h.id !== id),
       isHoldModalOpen: false
     });
   },
 
-  deleteHoldCart: (id: string) => {
+  deleteHoldCart: async (id: string) => {
     const { holdCarts } = get();
     soundService.playClickSound();
-    set({ holdCarts: holdCarts.filter(h => h.id !== id) });
+
+    try {
+      await api.deleteHoldCart(id);
+      await get().loadHoldCarts();
+    } catch (error) {
+      console.error('Failed deleting hold cart from API:', error);
+      set({ holdCarts: holdCarts.filter(h => h.id !== id) });
+    }
   },
 
   toggleSound: () => {
@@ -206,7 +241,6 @@ export const usePosStore = create<PosState>((set, get) => ({
   },
 
   getTaxTotal: () => {
-    // 0% for retail POS or configurable
     return 0;
   },
 
