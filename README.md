@@ -1,5 +1,5 @@
 # ⚡ KasirKilat v2.0 - Ultra-Fast Scan & Offline-First POS System
-
+  **Link Website** : https://kasir-reacts.vercel.app/
 **KasirKilat** adalah sistem Kasir Point of Sale (POS) berbasis Web modern yang dirancang untuk toko retail offline dengan fokus utama pada **kecepatan scan barcode (< 10ms)**, **arsitektur Offline-First**, dan **pengalaman pengguna (UX) yang sangat responsif di Desktop & Mobile**.
 
 ![KasirKilat POS](https://img.shields.io/badge/Version-2.0%20POS-emerald?style=for-the-badge)
